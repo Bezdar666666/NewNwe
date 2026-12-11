@@ -127,7 +127,8 @@ footer{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top
       <div id="opt-custom" class="ai-opt" data-act="mode-custom">🔑 Свой API-ключ</div>
     </div>
     <div id="custom-ai-box" class="hidden" style="margin-bottom:.8rem">
-      <input type="password" id="api-key" class="inp" placeholder="API ключ (sk-...)" style="margin-bottom:.45rem">
+      <input type="password" id="api-key" class="inp" placeholder="Вставь любой API ключ (автоопределение)..." oninput="autoDetectApi(this.value)" onchange="autoDetectApi(this.value)" style="margin-bottom:.45rem">
+      <div id="api-detected" style="font-size:.72rem;color:var(--green);margin-bottom:.4rem;font-weight:700"></div>
       <div style="display:flex;gap:.45rem">
         <input type="text" id="api-url" class="inp" value="https://openrouter.ai/api/v1/chat/completions" style="font-size:.78rem;padding:.5rem">
         <input type="text" id="api-model" class="inp" value="google/gemini-2.0-flash-001" style="font-size:.78rem;padding:.5rem">
@@ -235,11 +236,64 @@ const SK='gpp_saves_v4',CK='gpp_cfg_v4',WIKI='https://ru.wikipedia.org/w/api.php
 let aiMode='free',st=null,mode='order',npcIdx=0,busy=false;
 const $=id=>document.getElementById(id);
 
+function humanHttpError(status, detail = '') {
+  const d = String(detail || '').toLowerCase();
+  if (status === 400) return `Сервер не принял запрос — проверь название модели или настройки API (400)`;
+  if (status === 401) return `Ключ не принят или введён не полностью — проверь API-ключ в настройках (401)`;
+  if (status === 402) {
+    if (d.includes('free') || d.includes('plan') || d.includes('tier') || d.includes('upgrade')) {
+      return `На аккаунте не активирован бесплатный тариф или закончился баланс — включи Free Plan в кабинете провайдера (402)`;
+    }
+    return `Закончился баланс или не подключён бесплатный тариф на аккаунте провайдера (402)`;
+  }
+  if (status === 403) return `Доступ к этой нейросети запрещён для твоего ключа или региона — попробуй включить VPN (403)`;
+  if (status === 404) return `Неверный адрес сервера или модель не найдена — проверь поля адреса и модели (404)`;
+  if (status === 429) return `Слишком много запросов подряд — подожди 10–15 секунд и нажми «Ход» снова (429)`;
+  if (status === 500 || status === 502 || status === 503 || status === 504) return `Сервер нейросети временно перегружен — попробуй повторить через пару секунд (${status})`;
+  return `Неизвестная ошибка при обращении к нейросети (${status})`;
+}
+
+function humanCatchError(err) {
+  const m = String(err?.message || err || '');
+  if (/\(\d{3}\)/.test(m)) return m;
+  if (err?.name === 'AbortError' || /timeout|aborted/i.test(m)) return 'Нейросеть слишком долго думает и не успела ответить — нажми «Ход» ещё раз (408)';
+  if (/failed to fetch|networkerror|load failed/i.test(m)) return 'Не удалось связаться с сервером — проверь интернет, VPN или адрес API (0)';
+  if (/unexpected token|json/i.test(m)) return 'Нейросеть прислала обрезанный или кривой ответ — просто повтори ход (502)';
+  return m || 'Произошёл непредвиденный сбой при выполнении запроса (500)';
+}
+
+function detectProvider(k){
+  k=(k||'').trim();
+  if(!k)return null;
+  if(k.startsWith('mstrl_'))return {name:'Mistral AI',url:'https://api.mistral.ai/v1/chat/completions',model:'mistral-small-latest'};
+  if(/^(sk_|pk_|plln_)/.test(k))return {name:'Pollinations AI',url:'https://gen.pollinations.ai/v1/chat/completions',model:'openai'};
+  if(k.startsWith('sk-or-'))return {name:'OpenRouter',url:'https://openrouter.ai/api/v1/chat/completions',model:'openrouter/free'};
+  if(k.startsWith('AIza'))return {name:'Google Gemini',url:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',model:'gemini-2.0-flash'};
+  if(k.startsWith('gsk_'))return {name:'Groq',url:'https://api.groq.com/openai/v1/chat/completions',model:'llama-3.3-70b-versatile'};
+  if(k.startsWith('sk-ant-'))return {name:'Anthropic Claude',url:'https://api.anthropic.com/v1/messages',model:'claude-3-5-sonnet-latest'};
+  if(k.startsWith('xai-'))return {name:'xAI Grok',url:'https://api.x.ai/v1/chat/completions',model:'grok-2-latest'};
+  if(k.startsWith('sk-proj-')||k.startsWith('sk-svcacct-'))return {name:'OpenAI',url:'https://api.openai.com/v1/chat/completions',model:'gpt-4o-mini'};
+  return null;
+}
+
+function autoDetectApi(val){
+  const p=detectProvider(val);
+  const badge=$('api-detected');
+  if(p){
+    $('api-url').value=p.url;
+    $('api-model').value=p.model;
+    if(badge)badge.textContent='✓ Определён провайдер: '+p.name;
+  }else if(badge){
+    badge.textContent='';
+  }
+  saveCfg();
+}
+
 function initApp(){
   try{
     const c=JSON.parse(localStorage.getItem(CK)||'{}');
     if(c.mode)setAiMode(c.mode);
-    if(c.key)$('api-key').value=c.key;
+    if(c.key){$('api-key').value=c.key;autoDetectApi(c.key);}
     if(c.url)$('api-url').value=c.url;
     if(c.model)$('api-model').value=c.model;
     if(c.scale){$('sc-rng').value=c.scale;setScale(c.scale);}
@@ -350,14 +404,44 @@ async function askAI(messages){
   let raw='';
   if(aiMode==='free'){
     const r=await fetch('https://text.pollinations.ai/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,model:'openai',jsonMode:true})});
-    if(!r.ok)throw new Error('Встроенный ИИ перегружен, попробуй ещё раз или укажи ключ.');
+    if(!r.ok){
+      const errTxt=await r.text().catch(()=>'');
+      throw new Error(humanHttpError(r.status,errTxt));
+    }
     raw=await r.text();
   }else{
     const key=$('api-key').value.trim();
-    if(!key)throw new Error('Введи свой API-ключ!');
-    const r=await fetch($('api-url').value.trim(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:$('api-model').value.trim(),messages,temperature:0.85})});
-    if(!r.ok)throw new Error('Ошибка API: '+r.status);
-    raw=(await r.json()).choices[0].message.content;
+    if(!key)throw new Error('Ты не ввёл API-ключ — вставь его в поле выше (401)');
+    const det=detectProvider(key);
+    let url=$('api-url').value.trim();
+    let model=$('api-model').value.trim();
+    if(det&&(!url||url==='https://openrouter.ai/api/v1/chat/completions'||url.includes('pollinations.ai'))){
+      url=det.url;$('api-url').value=url;
+      if(!model||model==='google/gemini-2.0-flash-001'||model==='openai'){model=det.model;$('api-model').value=model;}
+      saveCfg();
+    }
+    if(url&&!/\/(chat\/completions|messages|generateContent)(\?|$)/.test(url)){
+      url=url.replace(/\/+$/,'')+(url.includes('/v1')?'/chat/completions':'/v1/chat/completions');
+      $('api-url').value=url;saveCfg();
+    }
+    if(url.includes('anthropic.com')){
+      const sys=messages.find(m=>m.role==='system')?.content||'';
+      const msgs=messages.filter(m=>m.role!=='system');
+      const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,system:sys,messages:msgs,max_tokens:2048,temperature:0.85})});
+      if(!r.ok){
+        const errTxt=await r.text().catch(()=>'');
+        throw new Error(humanHttpError(r.status,errTxt));
+      }
+      raw=(await r.json()).content[0].text;
+    }else{
+      const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,messages,temperature:0.85})});
+      if(!r.ok){
+        const errTxt=await r.text().catch(()=>'');
+        throw new Error(humanHttpError(r.status,errTxt));
+      }
+      const j=await r.json();
+      raw=j.choices?.[0]?.message?.content||'';
+    }
   }
   raw=raw.trim().replace(/^```json\s*/i,'').replace(/```$/i,'').trim();
   return JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
@@ -392,7 +476,7 @@ async function startGame(){
     st={city,cityImg:wiki.img||'',turn:1,mayor:d.mayorLore,npcs,mood:d.moodText||'Напряжение',mCol:d.moodColor||'yellow',cityState:d.cityState||'Тишина',sCol:d.stateColor||'green',stats:{budget:(!isNaN(rawBud)&&rawBud>0)?rawBud:1200000000,currency:d.stats?.currency||'₽',pop:d.stats?.pop||'100 тыс.',rating:Number(d.stats?.rating)||50},choices:d.choices||[],hist:[{role:'system',content:SYS},{role:'user',content:p},{role:'assistant',content:JSON.stringify(d)}],cards:[{type:'lore',tag:'Личное дело мэра',title:d.mayorLore.name,body:d.mayorLore.background},{type:'scene',tag:'День 1 • Вступление в должность',img:wiki.img,title:d.sceneTitle,body:d.sceneBody,quote:d.quote}]};
     npcIdx=0;renderAll({});autoSave();
     Promise.all(st.npcs.map(n=>getNpcWikiPhoto(n,city))).then(()=>autoSave());
-  }catch(e){$('feed').innerHTML=`<div class="ev" style="border-color:var(--red)"><b>Ошибка:</b> ${esc(e.message)}<br><br><button type="button" class="btn btn-sm" data-act="go-home">Назад</button></div>`;}
+  }catch(e){$('feed').innerHTML=`<div class="ev" style="border-color:var(--red)"><b>Ошибка:</b> ${esc(humanCatchError(e))}<br><br><button type="button" class="btn btn-sm" data-act="go-home">Назад</button></div>`;}
 }
 
 async function playTurn(forced){
@@ -430,7 +514,7 @@ async function playTurn(forced){
     st.hist.push({role:'user',content:uMsg},{role:'assistant',content:JSON.stringify(d)});
     st.cards.push({type:d.isTwist?'twist':(curMode==='nego'?'nego':'scene'),tag:d.isTwist?`⚡ НЕОЖИДАННЫЙ ПОВОРОТ • Ход ${st.turn}`:(curMode==='nego'?`🤝 Итог переговоров • Ход ${st.turn}`:`Ход ${st.turn}`),twist:d.twistRule||'',img,npcImg,title:d.sceneTitle,body:d.sceneBody,quote:d.quote,sum:d.summary});
     renderAll(dl);autoSave();
-  }catch(e){ld.remove();st.cards.push({type:'scene',tag:'Сбой',title:'Ошибка нейросети',body:esc(e.message)});renderFeed();}
+  }catch(e){ld.remove();st.cards.push({type:'scene',tag:'Сбой',title:'Ошибка нейросети',body:esc(humanCatchError(e))});renderFeed();}
   finally{busy=false;$('go-btn').disabled=false;document.querySelectorAll('.choice-card').forEach(b=>b.disabled=false);}
 }
 
