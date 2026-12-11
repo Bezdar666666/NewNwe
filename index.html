@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Город под подошвой</title>
+<style>
+:root{--bg:#0b0c10;--panel:#14161d;--panel2:#1c1f29;--border:#2a2e3d;--text:#e6e8f0;--muted:#8a90a2;--accent:#f59e0b;--blue:#3b82f6;--green:#10b981;--red:#ef4444;--yellow:#eab308;--purple:#a855f7;--orange:#f97316;--scale:1}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+html{font-size:calc(16px * var(--scale))}
+body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+.hidden{display:none!important}
+button,input,textarea,select{font-family:inherit;color:inherit}
+.btn{background:var(--panel2);border:1px solid var(--border);padding:.65rem 1rem;border-radius:.65rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-size:.9rem;transition:.15s;touch-action:manipulation;user-select:none}
+.btn:active{transform:scale(.97)}
+.btn-gold{background:var(--accent);color:#000;border-color:var(--accent)}
+.btn-blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-red{background:rgba(239,68,68,.15);color:var(--red);border-color:rgba(239,68,68,.4)}
+.btn-sm{padding:.38rem .65rem;font-size:.78rem;border-radius:.5rem}
+#start-screen{max-width:500px;width:100%;margin:auto;padding:1.2rem;position:relative;z-index:5}
+.hero{text-align:center;margin-bottom:1.2rem}
+.hero h1{font-size:1.75rem;font-weight:900;text-transform:uppercase;letter-spacing:-.5px;color:#fff}
+.hero p{font-size:.85rem;color:var(--muted);margin-top:.25rem}
+.card-box{background:var(--panel);border:1px solid var(--border);border-radius:1rem;padding:1.1rem;margin-bottom:.9rem}
+.lbl{display:block;font-size:.75rem;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem;letter-spacing:.4px}
+.inp{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:.65rem;padding:.7rem .85rem;font-size:.95rem;outline:none}
+.inp:focus{border-color:var(--accent)}
+.ai-switch{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-bottom:.8rem;background:var(--bg);padding:.3rem;border-radius:.65rem;border:1px solid var(--border)}
+.ai-opt{padding:.5rem;text-align:center;font-size:.8rem;font-weight:700;border-radius:.45rem;cursor:pointer;color:var(--muted);touch-action:manipulation;user-select:none}
+.ai-opt.active{background:var(--panel2);color:#fff;border:1px solid var(--border)}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.55rem}
+.chip{background:var(--panel2);border:1px solid var(--border);padding:.3rem .65rem;border-radius:1rem;font-size:.78rem;cursor:pointer;touch-action:manipulation;user-select:none}
+.chip:hover{border-color:var(--accent)}
+header{background:var(--panel);border-bottom:1px solid var(--border);padding:.6rem .85rem;position:sticky;top:0;z-index:20;overflow:hidden}
+.hdr-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.28;pointer-events:none;z-index:0}
+.hdr-fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,12,16,.45) 0%,rgba(20,22,29,.95) 100%);pointer-events:none;z-index:0}
+.h-top,.stats{position:relative;z-index:1}
+.h-top{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.h-title{font-size:1.08rem;font-weight:900;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+.h-sub{display:flex;align-items:center;gap:.5rem;margin-top:.18rem;font-size:.76rem;color:#d6dae6}
+.mood{padding:.14rem .5rem;border-radius:.4rem;font-weight:800;font-size:.7rem;text-transform:uppercase;letter-spacing:.3px}
+.m-green{background:rgba(16,185,129,.2);color:var(--green);border:1px solid rgba(16,185,129,.45)}
+.m-yellow{background:rgba(234,179,8,.2);color:var(--yellow);border:1px solid rgba(234,179,8,.45)}
+.m-orange{background:rgba(249,115,22,.2);color:var(--orange);border:1px solid rgba(249,115,22,.45)}
+.m-red{background:rgba(239,68,68,.2);color:var(--red);border:1px solid rgba(239,68,68,.45)}
+.m-purple{background:rgba(168,85,247,.2);color:var(--purple);border:1px solid rgba(168,85,247,.45)}
+.stats{max-width:760px;margin:.55rem auto 0;display:grid;grid-template-columns:repeat(4,1fr);gap:.38rem}
+.st{background:rgba(11,12,16,.84);border:1px solid var(--border);border-radius:.58rem;padding:.4rem .5rem}
+.st-k{font-size:.63rem;text-transform:uppercase;color:var(--muted);font-weight:700}
+.st-v{font-size:.82rem;font-weight:800;margin-top:.1rem;display:flex;align-items:center;gap:.22rem;flex-wrap:wrap}
+.st-state-badge{padding:.08rem .38rem;border-radius:.32rem;font-size:.73rem;font-weight:800;line-height:1.2}
+.dlt{font-size:.66rem;font-weight:800;padding:.04rem .26rem;border-radius:.28rem}
+.d-up{color:var(--green);background:rgba(16,185,129,.15)}
+.d-dn{color:var(--red);background:rgba(239,68,68,.15)}
+main{flex:1;max-width:760px;width:100%;margin:0 auto;padding:.8rem .85rem 14rem}
+.ev{background:var(--panel);border:1px solid var(--border);border-radius:.85rem;padding:.9rem;margin-bottom:.7rem}
+.ev-lore{border-left:4px solid var(--accent);background:linear-gradient(145deg,var(--panel),#1d1912)}
+.ev-twist{border:1px solid var(--purple);background:linear-gradient(145deg,#1d1429,var(--panel))}
+.ev-nego{border-left:4px solid var(--blue)}
+.ev-img-box{position:relative;margin-bottom:.6rem;border-radius:.6rem;overflow:hidden;border:1px solid var(--border);background:var(--bg);min-height:84px}
+.ev-img{width:100%;max-height:210px;object-fit:cover;display:block}
+.ev-avatar{position:absolute;right:.65rem;bottom:.65rem;width:64px;height:64px;border-radius:50%;object-fit:cover;border:2.5px solid var(--blue);box-shadow:0 4px 14px rgba(0,0,0,.85);background:var(--panel);z-index:2}
+.ev-tag{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:.3rem}
+.ev-h{font-size:1.08rem;font-weight:900;line-height:1.26;margin-bottom:.4rem;color:#fff}
+.ev-p{font-size:.92rem;line-height:1.55;color:#d6dae6}
+.ev-p b,.ev-p strong{color:#fff;font-weight:800}
+.ev-p em{color:var(--accent);font-style:normal;font-weight:700}
+.ev-details{margin-top:.55rem;border-top:1px dashed var(--border);padding-top:.45rem}
+.ev-details summary{font-size:.78rem;font-weight:700;color:var(--blue);cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:.35rem;user-select:none}
+.ev-details summary::-webkit-details-marker{display:none}
+.ev-details[open] summary{margin-bottom:.45rem}
+.ev-q{background:var(--bg);border-left:3px solid var(--blue);padding:.55rem .7rem;border-radius:0 .45rem .45rem 0;font-size:.86rem;margin-bottom:.4rem}
+.ev-qa{font-size:.73rem;font-weight:800;color:var(--blue);margin-bottom:.15rem}
+.ev-c{font-size:.78rem;color:var(--muted)}
+.act-msg{background:var(--panel2);border:1px solid var(--border);border-radius:.7rem;padding:.55rem .8rem;margin-bottom:.7rem;font-size:.84rem}
+.act-msg b{color:var(--accent)}
+footer{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--border);padding:.55rem .85rem;z-index:20}
+.f-wrap{max-width:760px;margin:0 auto}
+.npcs{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.35rem;margin-bottom:.4rem;scrollbar-width:none}
+.npcs::-webkit-scrollbar{display:none}
+.npc{background:var(--bg);border:1px solid var(--border);border-radius:.58rem;padding:.36rem .58rem;min-width:130px;cursor:pointer;flex-shrink:0}
+.npc.sel{border-color:var(--blue);background:rgba(59,130,246,.12)}
+.npc-n{font-size:.78rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.npc-r{font-size:.66rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.npc-l{font-size:.66rem;font-weight:700;margin-top:.12rem}
+.choices-swipe{display:flex;gap:.45rem;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.35rem;margin-bottom:.4rem;scrollbar-width:none}
+.choices-swipe::-webkit-scrollbar{display:none}
+.choice-card{scroll-snap-align:start;flex:0 0 78%;max-width:320px;background:var(--bg);border:1px solid var(--border);border-radius:.6rem;padding:.45rem .65rem;font-size:.78rem;line-height:1.3;color:var(--text);text-align:left;cursor:pointer;transition:.15s;touch-action:manipulation}
+.choice-card:hover,.choice-card:active{border-color:var(--accent);background:var(--panel2)}
+.choice-card.nego-c{border-color:rgba(59,130,246,.4)}
+.choice-card.nego-c:hover,.choice-card.nego-c:active{border-color:var(--blue);background:rgba(59,130,246,.1)}
+.choice-card.nego-c .choice-num{color:var(--blue)}
+.choice-card:disabled{opacity:.5;cursor:not-allowed}
+.choice-num{font-size:.65rem;font-weight:800;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:.12rem}
+.tabs{display:flex;gap:.4rem;margin-bottom:.4rem}
+.tab{padding:.28rem .6rem;border-radius:.48rem;font-size:.75rem;font-weight:700;cursor:pointer;border:1px solid var(--border);background:var(--bg);color:var(--muted)}
+.tab.t-ord{background:rgba(245,158,11,.15);color:var(--accent);border-color:var(--accent)}
+.tab.t-neg{background:rgba(59,130,246,.15);color:var(--blue);border-color:var(--blue)}
+.in-row{display:flex;gap:.45rem}
+.in-row textarea{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:.62rem;padding:.5rem .7rem;font-size:.88rem;resize:none;height:2.5rem;outline:none}
+.in-row textarea:focus{border-color:var(--accent)}
+.m-bg{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:50;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:1rem;max-width:480px;width:100%;max-height:85vh;display:flex;flex-direction:column;overflow:hidden}
+.m-hd{padding:.85rem 1rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.m-hd h3{font-size:1rem;font-weight:800}
+.m-bd{padding:1rem;overflow-y:auto;flex:1}
+.slot{background:var(--bg);border:1px solid var(--border);border-radius:.65rem;padding:.6rem .75rem;margin-bottom:.5rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.loader{text-align:center;padding:1.1rem;color:var(--accent);font-weight:700;font-size:.88rem}
+</style>
+</head>
+<body>
+<div id="start-screen">
+  <div class="hero">
+    <h1>Город под подошвой</h1>
+    <p>Реалистичный симулятор власти с живой Википедией и ИИ</p>
+  </div>
+  <div class="card-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem">
+      <span class="lbl" style="margin:0">Режим нейросети</span>
+      <div style="display:flex;gap:.35rem">
+        <button type="button" class="btn btn-sm" data-act="open-save" title="Сохранения">💾</button>
+        <button type="button" class="btn btn-sm" data-act="open-cfg" title="Масштаб">⚙️</button>
+      </div>
+    </div>
+    <div class="ai-switch">
+      <div id="opt-free" class="ai-opt active" data-act="mode-free">⚡ Встроенный ИИ (Без ключа)</div>
+      <div id="opt-custom" class="ai-opt" data-act="mode-custom">🔑 Свой API-ключ</div>
+    </div>
+    <div id="custom-ai-box" class="hidden" style="margin-bottom:.8rem">
+      <input type="password" id="api-key" class="inp" placeholder="API ключ (sk-...)" style="margin-bottom:.45rem">
+      <div style="display:flex;gap:.45rem">
+        <input type="text" id="api-url" class="inp" value="https://openrouter.ai/api/v1/chat/completions" style="font-size:.78rem;padding:.5rem">
+        <input type="text" id="api-model" class="inp" value="google/gemini-2.0-flash-001" style="font-size:.78rem;padding:.5rem">
+      </div>
+    </div>
+    <label class="lbl">Выбери город (данные из Википедии)</label>
+    <input type="text" id="city-inp" class="inp" placeholder="Липецк, Норильск, Воркута, Сочи...">
+    <div class="chips">
+      <span class="chip" data-city="Липецк">Липецк</span>
+      <span class="chip" data-city="Норильск">Норильск</span>
+      <span class="chip" data-city="Владивосток">Владивосток</span>
+      <span class="chip" data-city="Калининград">Калининград</span>
+      <span class="chip" data-city="Екатеринбург">Екатеринбург</span>
+    </div>
+    <label class="lbl" style="margin-top:.85rem">Имя мэра: ФИО</label>
+    <input type="text" id="mayor-inp" class="inp" placeholder="Например: Гавадзин Адам Булкович">
+    <button type="button" id="start-btn" class="btn btn-gold" data-act="start-game" style="width:100%;margin-top:1rem;padding:.85rem">Взойти на трон</button>
+  </div>
+</div>
+
+<div id="game-screen" class="hidden">
+  <header>
+    <div id="hdr-bg" class="hdr-bg"></div>
+    <div class="hdr-fade"></div>
+    <div class="h-top">
+      <div>
+        <div class="h-title" id="g-city">Город</div>
+        <div class="h-sub">
+          <span>Ход <b id="g-turn">1</b></span>
+          <span id="g-mood" class="mood m-yellow">Напряжение</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:.35rem">
+        <button type="button" class="btn btn-sm" data-act="open-lore">👤 Мэр</button>
+        <button type="button" class="btn btn-sm" data-act="open-save">💾</button>
+        <button type="button" class="btn btn-sm" data-act="open-cfg">⚙️</button>
+        <button type="button" class="btn btn-sm" data-act="go-home">🚪</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="st"><div class="st-k">Бюджет</div><div class="st-v" id="s-bud">1.5 млрд ₽</div></div>
+      <div class="st"><div class="st-k">Население</div><div class="st-v" id="s-pop">100 тыс.</div></div>
+      <div class="st"><div class="st-k">Рейтинг</div><div class="st-v" id="s-rat">50%</div></div>
+      <div class="st"><div class="st-k">Состояние</div><div class="st-v" id="s-state"><span class="st-state-badge m-yellow">Тишина</span></div></div>
+    </div>
+  </header>
+  <main id="feed"></main>
+  <footer>
+    <div class="f-wrap">
+      <div id="npc-bar" class="npcs"></div>
+      <div class="tabs">
+        <button type="button" id="t-ord" class="tab t-ord" data-act="tab-order">📜 Приказ по городу</button>
+        <button type="button" id="t-neg" class="tab" data-act="tab-nego">🤝 Личные переговоры</button>
+      </div>
+      <div id="choices-bar" class="choices-swipe"></div>
+      <div class="in-row">
+        <textarea id="act-inp" placeholder="Отдай приказ по городу..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();playTurn();}"></textarea>
+        <button type="button" class="btn btn-gold" id="go-btn" data-act="play-turn">Ход</button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<div id="save-modal" class="m-bg hidden">
+  <div class="modal">
+    <div class="m-hd"><h3>💾 Сохранения миров</h3><button type="button" class="btn btn-sm" data-act="close-save">✕</button></div>
+    <div class="m-bd">
+      <div id="cur-save-box" class="hidden" style="margin-bottom:.85rem;padding-bottom:.85rem;border-bottom:1px solid var(--border)">
+        <label class="lbl">Сохранить текущую игру</label>
+        <div style="display:flex;gap:.4rem">
+          <input type="text" id="save-name" class="inp" style="padding:.45rem .65rem;font-size:.85rem">
+          <button type="button" class="btn btn-gold btn-sm" data-act="save-manual">Сохранить</button>
+        </div>
+        <button type="button" class="btn btn-sm" data-act="export-cur" style="width:100%;margin-top:.5rem">⬇️ Скачать файлом (.json)</button>
+      </div>
+      <label class="lbl">Слоты в браузере</label>
+      <div id="slots-box"></div>
+      <div style="margin-top:.8rem;padding-top:.8rem;border-top:1px solid var(--border)">
+        <label class="lbl">Загрузить из файла (.json)</label>
+        <input type="file" accept=".json" onchange="importFile(event)" style="font-size:.8rem">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="lore-modal" class="m-bg hidden">
+  <div class="modal">
+    <div class="m-hd"><h3>👤 Досье мэра и окружение</h3><button type="button" class="btn btn-sm" data-act="close-lore">✕</button></div>
+    <div class="m-bd" id="lore-body"></div>
+  </div>
+</div>
+
+<div id="cfg-modal" class="m-bg hidden">
+  <div class="modal">
+    <div class="m-hd"><h3>⚙️ Масштаб интерфейса</h3><button type="button" class="btn btn-sm" data-act="close-cfg">✕</button></div>
+    <div class="m-bd">
+      <label class="lbl">Размер шрифта и кнопок: <span id="sc-val">100%</span></label>
+      <input type="range" min="0.8" max="1.35" step="0.05" value="1" id="sc-rng" style="width:100%" oninput="setScale(this.value)">
+    </div>
+  </div>
+</div>
+
+<script>
+const SK='gpp_saves_v4',CK='gpp_cfg_v4',WIKI='https://ru.wikipedia.org/w/api.php?format=json&origin=*&';
+let aiMode='free',st=null,mode='order',npcIdx=0,busy=false;
+const $=id=>document.getElementById(id);
+
+function initApp(){
+  try{
+    const c=JSON.parse(localStorage.getItem(CK)||'{}');
+    if(c.mode)setAiMode(c.mode);
+    if(c.key)$('api-key').value=c.key;
+    if(c.url)$('api-url').value=c.url;
+    if(c.model)$('api-model').value=c.model;
+    if(c.scale){$('sc-rng').value=c.scale;setScale(c.scale);}
+  }catch(e){}
+}
+
+document.addEventListener('click',e=>{
+  const chip=e.target.closest('[data-city]');
+  if(chip){$('city-inp').value=chip.dataset.city;return;}
+  const btn=e.target.closest('[data-act]');
+  if(btn){
+    const a=btn.dataset.act;
+    const map={'open-save':()=>openModal('save-modal'),'open-cfg':()=>openModal('cfg-modal'),'close-save':()=>closeModal('save-modal'),'close-lore':()=>closeModal('lore-modal'),'close-cfg':()=>closeModal('cfg-modal'),'mode-free':()=>setAiMode('free'),'mode-custom':()=>setAiMode('custom'),'start-game':startGame,'open-lore':openLore,'go-home':goHome,'tab-order':()=>setMode('order'),'tab-nego':()=>setMode('nego'),'play-turn':playTurn,'save-manual':saveManual,'export-cur':exportCur};
+    if(map[a])map[a]();
+    return;
+  }
+  if(e.target.classList?.contains('m-bg'))e.target.classList.add('hidden');
+});
+
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',initApp):initApp();
+
+function setScale(v){document.documentElement.style.setProperty('--scale',v);$('sc-val').textContent=Math.round(v*100)+'%';saveCfg();}
+function setAiMode(m){aiMode=m;$('opt-free').className='ai-opt'+(m==='free'?' active':'');$('opt-custom').className='ai-opt'+(m==='custom'?' active':'');$('custom-ai-box').classList.toggle('hidden',m==='free');saveCfg();}
+function saveCfg(){try{localStorage.setItem(CK,JSON.stringify({mode:aiMode,key:$('api-key').value.trim(),url:$('api-url').value.trim(),model:$('api-model').value.trim(),scale:$('sc-rng').value}));}catch(e){}}
+
+function fmtMoney(num,cur='₽',isDelta=false){
+  const n=Number(num)||0;
+  if(isDelta&&!n)return '';
+  const abs=Math.abs(n),pref=isDelta?(n>0?'▲ +':'▼ -'):(n<0?'-':'');
+  if(abs>=1e9)return pref+(abs/1e9).toFixed(1).replace(/\.0$/,'')+' млрд '+cur;
+  if(abs>=1e6)return pref+(abs/1e6).toFixed(1).replace(/\.0$/,'')+' млн '+cur;
+  if(abs>=1e3)return pref+Math.round(abs/1e3)+' тыс. '+cur;
+  return pref+abs+' '+cur;
+}
+
+const okImg=u=>u&&!/\.(svg|gif|pdf|ogg)$/i.test(u)&&!/(flag_of_|coat_of_arms|emblem_of_|logo)/i.test(u);
+
+async function getWiki(city){
+  try{
+    const [r1,r2]=await Promise.all([
+      fetch(WIKI+'action=query&prop=extracts|pageimages&exintro&explaintext&exsentences=6&piprop=thumbnail&pithumbsize=900&redirects=1&titles='+encodeURIComponent(city)).then(r=>r.json()),
+      fetch(WIKI+'action=query&list=search&srlimit=4&srsearch='+encodeURIComponent(city+' мэр глава предприятия')).then(r=>r.json())
+    ]);
+    let img=Object.values(r1.query?.pages||{}).find(p=>okImg(p.thumbnail?.source))?.thumbnail?.source||'';
+    const t=(r2.query?.search||[]).map(x=>x.title);
+    if(!t.includes(city))t.unshift(city);
+    const r3=await fetch(WIKI+'action=query&prop=extracts|pageimages&exintro&explaintext&exsentences=5&piprop=thumbnail&pithumbsize=700&titles='+encodeURIComponent(t.slice(0,3).join('|'))).then(r=>r.json());
+    const pages=Object.values(r3.query?.pages||{});
+    if(!img)img=pages.find(p=>okImg(p.thumbnail?.source))?.thumbnail?.source||'';
+    return {txt:pages.map(p=>`${p.title}: ${p.extract||''}`).join('\n'),img};
+  }catch(e){return {txt:`Город ${city}.`,img:''};}
+}
+
+async function wikiImg(q,lang){
+  if(!q)return '';
+  try{
+    const base=`https://${lang}.wikipedia.org/w/api.php?format=json&origin=*&`;
+    const d=await fetch(base+'action=query&list=search&srlimit=4&srsearch='+encodeURIComponent(q)).then(r=>r.json());
+    const res=d.query?.search||[];
+    if(!res.length)return '';
+    const d2=await fetch(base+'action=query&prop=pageimages&piprop=thumbnail&pithumbsize=700&titles='+encodeURIComponent(res.map(x=>x.title).join('|'))).then(r=>r.json());
+    const pages=Object.values(d2.query?.pages||{});
+    for(const it of res){
+      const p=pages.find(x=>x.title===it.title);
+      if(okImg(p?.thumbnail?.source))return p.thumbnail.source;
+    }
+  }catch(e){}
+  return '';
+}
+
+async function getNpcWikiPhoto(npc,city){
+  if(!npc)return '';
+  if(npc.img!==undefined)return npc.img;
+  const img=(await wikiImg(npc.name,'ru'))||(await wikiImg(`${npc.name} ${city}`,'ru'))||(await wikiImg(npc.name,'en'))||'';
+  npc.img=img;
+  return img;
+}
+
+async function commonsImg(q){
+  if(!q)return '';
+  try{
+    const d=await fetch('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url|size&iiurlwidth=700&format=json&origin=*&gsrsearch='+encodeURIComponent(q)).then(r=>r.json());
+    const pages=Object.values(d.query?.pages||{}).sort((a,b)=>(a.index||99)-(b.index||99));
+    for(const p of pages){
+      const inf=p.imageinfo?.[0],u=inf?.thumburl||inf?.url||'';
+      if(okImg(u)&&/\.(jpg|jpeg|png|webp)/i.test(u)&&(!inf?.width||inf.width>=350))return u;
+    }
+  }catch(e){}
+  return '';
+}
+
+async function openverseImg(q){
+  if(!q)return '';
+  try{
+    const r=await fetch('https://api.openverse.org/v1/images/?page_size=5&mature=false&q='+encodeURIComponent(q));
+    if(!r.ok)return '';
+    const d=await r.json();
+    for(const it of (d.results||[])){const u=it.url||it.thumbnail||'';if(okImg(u))return u;}
+  }catch(e){}
+  return '';
+}
+
+async function getEventPhoto(qRu,qEn,city){
+  return (await wikiImg(qRu,'ru'))||(await commonsImg(qRu))||(await commonsImg(qEn))||(await openverseImg(qEn))||(await wikiImg(qEn,'en'))||(city?await commonsImg(city+' street'):'')||'';
+}
+
+async function askAI(messages){
+  let raw='';
+  if(aiMode==='free'){
+    const r=await fetch('https://text.pollinations.ai/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,model:'openai',jsonMode:true})});
+    if(!r.ok)throw new Error('Встроенный ИИ перегружен, попробуй ещё раз или укажи ключ.');
+    raw=await r.text();
+  }else{
+    const key=$('api-key').value.trim();
+    if(!key)throw new Error('Введи свой API-ключ!');
+    const r=await fetch($('api-url').value.trim(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:$('api-model').value.trim(),messages,temperature:0.85})});
+    if(!r.ok)throw new Error('Ошибка API: '+r.status);
+    raw=(await r.json()).choices[0].message.content;
+  }
+  raw=raw.trim().replace(/^```json\s*/i,'').replace(/```$/i,'').trim();
+  return JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
+}
+
+const SYS=`Ты — ведущий жесткой политической драмы «Город под подошвой». Игрок — мэр реального города.
+СТИЛЬ: Живо и кинематографично (4-5 предложений). Выделяй суть тегами <b>...</b> и <em>...</em>. Используй указанное ФИО мэра.
+БЮДЖЕТ И ВАЛЮТА: Оцени реальный свободный бюджет города в целых единицах местной валюты (например 1500000000) и символ валюты в "currency" ("₽", "$", "€", "₸" и т.д.). В "deltas.budget" пиши изменение в тех же целых единицах.
+ОКРУЖЕНИЕ И ПЕРЕГОВОРЫ: Опирайся на Википедию, создай 4 персонажа города со своими интересами. Для КАЖДОГО персонажа в "entourage" (на старте) и в "npcChoices" (на каждом ходу, объект {"Имя персонажа": ["реплика 1", "реплика 2", "реплика 3"]}) пиши по 3 персональных варианта реплик/сделок для личных переговоров с ним (5-10 слов).
+СТАТУС: "moodText" (1-2 слова) и "moodColor" ("green"|"yellow"|"orange"|"red"|"purple"). "cityState" ("Тишина", "Праздничное настроение", "Революция", "Война", "Саботаж", "Паника") и "stateColor" ("green"|"yellow"|"orange"|"red"|"purple").
+ВЫБОР И ФОТО: Массив "choices" из 3 коротких вариантов приказов по городу (5-10 слов). Всегда заполняй "photoQueryRu" (2-3 слова на русском) и "photoQueryEn" (2-3 слова на английском для Wikimedia/Openverse).
+СТРОГО JSON:
+СТАРТ: {"mayorLore":{"name":"ФИО","background":"Лор (4-5 предложений с <b> и <em>)"},"entourage":[{"name":"Имя","role":"Должность","trait":"Интерес","loyalty":50,"negoChoices":["Переговоры 1","Переговоры 2","Переговоры 3"]}],"moodText":"Напряжение","moodColor":"yellow","cityState":"Тишина","stateColor":"green","stats":{"budget":1500000000,"currency":"₽","pop":"100 тыс.","rating":50},"sceneTitle":"Заголовок","sceneBody":"Сцена","quote":{"author":"Имя","text":"Реплика"},"choices":["Приказ 1","Приказ 2","Приказ 3"],"photoQueryRu":"запрос","photoQueryEn":"query"}
+ХОД: {"moodText":"1-2 слова","moodColor":"green|yellow|orange|red|purple","cityState":"Состояние","stateColor":"green|yellow|orange|red|purple","isTwist":false,"twistRule":"","deltas":{"budget":0,"rating":0},"popNew":"","npcDelta":{"name":"Имя","delta":0},"sceneTitle":"Заголовок","sceneBody":"Текст с <b> и <em>","quote":{"author":"Имя","text":"Реплика"},"summary":"Итог в 1 строку","choices":["Приказ 1","Приказ 2","Приказ 3"],"npcChoices":{"Имя1":["Переговоры 1","Переговоры 2","Переговоры 3"]},"photoQueryRu":"запрос","photoQueryEn":"query"}`;
+
+async function startGame(){
+  const city=$('city-inp').value.trim(),fio=$('mayor-inp').value.trim();
+  if(!city)return alert('Введи город!');
+  saveCfg();
+  $('start-screen').classList.add('hidden');
+  $('game-screen').classList.remove('hidden');
+  $('g-city').textContent=city;
+  $('hdr-bg').style.backgroundImage='none';
+  $('feed').innerHTML=`<div class="loader">Загружаем данные Википедии по городу ${esc(city)}...</div>`;
+  try{
+    const wiki=await getWiki(city);
+    const p=`Город: ${city}.\n${fio?'ФИО мэра: '+fio:'Придумай ФИО мэра.'}\nВикипедия:\n${wiki.txt}\nСгенерируй старт игры.`;
+    const d=await askAI([{role:'system',content:SYS},{role:'user',content:p}]);
+    if(fio&&d.mayorLore)d.mayorLore.name=fio;
+    const rawBud=Number(d.stats?.budget);
+    const npcs=(d.entourage||[]).map(n=>({...n,negoChoices:Array.isArray(n.negoChoices)&&n.negoChoices.length?n.negoChoices:[`Предложить сделку (${n.role})`,`Потребовать лояльность у ${n.name}`,`Узнать главную проблему: ${n.trait}`]}));
+    st={city,cityImg:wiki.img||'',turn:1,mayor:d.mayorLore,npcs,mood:d.moodText||'Напряжение',mCol:d.moodColor||'yellow',cityState:d.cityState||'Тишина',sCol:d.stateColor||'green',stats:{budget:(!isNaN(rawBud)&&rawBud>0)?rawBud:1200000000,currency:d.stats?.currency||'₽',pop:d.stats?.pop||'100 тыс.',rating:Number(d.stats?.rating)||50},choices:d.choices||[],hist:[{role:'system',content:SYS},{role:'user',content:p},{role:'assistant',content:JSON.stringify(d)}],cards:[{type:'lore',tag:'Личное дело мэра',title:d.mayorLore.name,body:d.mayorLore.background},{type:'scene',tag:'День 1 • Вступление в должность',img:wiki.img,title:d.sceneTitle,body:d.sceneBody,quote:d.quote}]};
+    npcIdx=0;renderAll({});autoSave();
+    Promise.all(st.npcs.map(n=>getNpcWikiPhoto(n,city))).then(()=>autoSave());
+  }catch(e){$('feed').innerHTML=`<div class="ev" style="border-color:var(--red)"><b>Ошибка:</b> ${esc(e.message)}<br><br><button type="button" class="btn btn-sm" data-act="go-home">Назад</button></div>`;}
+}
+
+async function playTurn(forced){
+  if(busy||!st)return;
+  const inp=$('act-inp'),txt=(typeof forced==='string'?forced:inp.value).trim();
+  if(!txt)return;
+  busy=true;$('go-btn').disabled=true;document.querySelectorAll('.choice-card').forEach(b=>b.disabled=true);
+  if(typeof forced!=='string')inp.value='';
+  const curMode=mode;
+  const npc=st.npcs[npcIdx];
+  st.cards.push({type:'act',lbl:curMode==='nego'&&npc?`🤝 Переговоры с ${npc.name} (${npc.role}):`:'📜 Приказ по городу:',txt});
+  renderFeed();
+  const ld=document.createElement('div');ld.className='loader';ld.textContent=curMode==='nego'?'Идут закрытые переговоры...':'Исполнение приказа...';
+  $('feed').appendChild(ld);window.scrollTo(0,document.body.scrollHeight);
+  const uMsg=curMode==='nego'&&npc?`Ход ${st.turn}. Мэр: ${st.mayor.name}. ПЕРЕГОВОРЫ с "${npc.name}" (${npc.role}, интерес: ${npc.trait}, лояльность: ${npc.loyalty}%). Бюджет: ${st.stats.budget} ${st.stats.currency}, Рейтинг: ${st.stats.rating}%, Состояние: ${st.cityState}. Мэр говорит: "${txt}"`:`Ход ${st.turn}. Мэр: ${st.mayor.name}. ПРИКАЗ ПО ГОРОДУ. Бюджет: ${st.stats.budget} ${st.stats.currency}, Рейтинг: ${st.stats.rating}%, Состояние: ${st.cityState}. Окружение: ${JSON.stringify(st.npcs)}. Приказ: "${txt}"`;
+  try{
+    const d=await askAI([...st.hist.slice(-8),{role:'user',content:uMsg}]);
+    st.turn++;st.mood=d.moodText||st.mood;st.mCol=d.moodColor||st.mCol;st.cityState=d.cityState||st.cityState;st.sCol=d.stateColor||st.sCol;
+    if(Array.isArray(d.choices))st.choices=d.choices;
+    if(d.npcChoices&&typeof d.npcChoices==='object'){
+      st.npcs.forEach(n=>{
+        const key=Object.keys(d.npcChoices).find(k=>k.toLowerCase().includes(n.name.toLowerCase())||n.name.toLowerCase().includes(k.toLowerCase()));
+        if(key&&Array.isArray(d.npcChoices[key])&&d.npcChoices[key].length)n.negoChoices=d.npcChoices[key];
+      });
+    }
+    const dl=d.deltas||{budget:0,rating:0};
+    st.stats.budget=(st.stats.budget||0)+(Number(dl.budget)||0);
+    st.stats.rating=Math.min(100,Math.max(0,(st.stats.rating||0)+(Number(dl.rating)||0)));
+    if(d.popNew)st.stats.pop=d.popNew;
+    if(d.npcDelta?.name){const t=st.npcs.find(n=>n.name.toLowerCase().includes(d.npcDelta.name.toLowerCase()));if(t)t.loyalty=Math.min(100,Math.max(0,t.loyalty+(Number(d.npcDelta.delta)||0)));}
+    const [img,npcImg]=await Promise.all([
+      getEventPhoto(d.photoQueryRu||d.photoQuery||'',d.photoQueryEn||'',st.city),
+      curMode==='nego'&&npc?getNpcWikiPhoto(npc,st.city):Promise.resolve('')
+    ]);
+    st.hist.push({role:'user',content:uMsg},{role:'assistant',content:JSON.stringify(d)});
+    st.cards.push({type:d.isTwist?'twist':(curMode==='nego'?'nego':'scene'),tag:d.isTwist?`⚡ НЕОЖИДАННЫЙ ПОВОРОТ • Ход ${st.turn}`:(curMode==='nego'?`🤝 Итог переговоров • Ход ${st.turn}`:`Ход ${st.turn}`),twist:d.twistRule||'',img,npcImg,title:d.sceneTitle,body:d.sceneBody,quote:d.quote,sum:d.summary});
+    renderAll(dl);autoSave();
+  }catch(e){ld.remove();st.cards.push({type:'scene',tag:'Сбой',title:'Ошибка нейросети',body:esc(e.message)});renderFeed();}
+  finally{busy=false;$('go-btn').disabled=false;document.querySelectorAll('.choice-card').forEach(b=>b.disabled=false);}
+}
+
+function getActiveChoices(){
+  if(!st)return [];
+  if(mode==='nego'){
+    const npc=st.npcs[npcIdx];
+    if(npc&&Array.isArray(npc.negoChoices)&&npc.negoChoices.length)return npc.negoChoices;
+    if(npc)return [`Предложить выгодную сделку (${npc.role})`,`Потребовать поддержки от ${npc.name}`,`Обсудить: ${npc.trait}`];
+  }
+  return st.choices||[];
+}
+
+function renderChoices(){
+  if(!st)return;
+  const list=getActiveChoices().slice(0,3);
+  const isNego=mode==='nego';
+  $('choices-bar').innerHTML=list.map((c,i)=>`<button type="button" class="choice-card${isNego?' nego-c':''}" onclick="playTurn(getActiveChoices()[${i}])"><span class="choice-num">${isNego?'Реплика':'Вариант'} ${i+1}</span>${esc(c)}</button>`).join('');
+}
+
+function renderAll(dl={}){
+  $('hdr-bg').style.backgroundImage=st.cityImg?`url('${st.cityImg}')`:'none';
+  $('g-city').textContent=st.city;$('g-turn').textContent=st.turn;
+  const m=$('g-mood');m.textContent=st.mood;m.className=`mood m-${st.mCol||'yellow'}`;
+  const cur=st.stats.currency||'₽',dBud=Number(dl.budget)||0;
+  $('s-bud').innerHTML=`<span style="color:${st.stats.budget<0?'var(--red)':'var(--green)'}">${fmtMoney(st.stats.budget,cur)}</span> ${dBud?`<span class="dlt ${dBud>0?'d-up':'d-dn'}">${fmtMoney(dBud,cur,true)}</span>`:''}`;
+  $('s-pop').textContent=st.stats.pop;
+  $('s-rat').innerHTML=`${st.stats.rating}% ${dl.rating?`<span class="dlt ${dl.rating>0?'d-up':'d-dn'}">${dl.rating>0?'▲ +':'▼ '}${dl.rating}</span>`:''}`;
+  $('s-state').innerHTML=`<span class="st-state-badge m-${st.sCol||'yellow'}">${esc(st.cityState||'Тишина')}</span>`;
+  $('npc-bar').innerHTML=st.npcs.map((n,i)=>`<div class="npc ${mode==='nego'&&npcIdx===i?'sel':''}" onclick="npcIdx=${i};setMode('nego')"><div class="npc-n">${esc(n.name)}</div><div class="npc-r">${esc(n.role)}</div><div class="npc-l" style="color:${n.loyalty>=65?'var(--green)':(n.loyalty<=35?'var(--red)':'var(--yellow)')}">Лояльность: ${n.loyalty}%</div></div>`).join('');
+  renderChoices();
+  renderFeed();
+}
+
+function setMode(m){
+  mode=m;$('t-ord').className='tab'+(m==='order'?' t-ord':'');$('t-neg').className='tab'+(m==='nego'?' t-neg':'');
+  $('act-inp').placeholder=(m==='nego'&&st?.npcs[npcIdx])?`Что скажешь: ${st.npcs[npcIdx].name}?`:'Отдай приказ по городу...';
+  if(st){
+    $('npc-bar').innerHTML=st.npcs.map((n,i)=>`<div class="npc ${mode==='nego'&&npcIdx===i?'sel':''}" onclick="npcIdx=${i};setMode('nego')"><div class="npc-n">${esc(n.name)}</div><div class="npc-r">${esc(n.role)}</div><div class="npc-l" style="color:${n.loyalty>=65?'var(--green)':(n.loyalty<=35?'var(--red)':'var(--yellow)')}">Лояльность: ${n.loyalty}%</div></div>`).join('');
+    renderChoices();
+  }
+}
+
+function renderFeed(){
+  $('feed').innerHTML=st.cards.map(c=>{
+    if(c.type==='act')return `<div class="act-msg"><b>${esc(c.lbl)}</b> ${esc(c.txt)}</div>`;
+    const cls=c.type==='lore'?'ev ev-lore':(c.type==='twist'?'ev ev-twist':(c.type==='nego'?'ev ev-nego':'ev'));
+    const tc=c.type==='lore'?'var(--accent)':(c.type==='twist'?'var(--purple)':(c.type==='nego'?'var(--blue)':'var(--muted)'));
+    const bgSrc=c.img||(c.npcImg&&st.cityImg?st.cityImg:'');
+    const avHtml=c.npcImg?`<img class="ev-avatar" src="${c.npcImg}" onerror="this.remove()">`:'';
+    const im=(bgSrc||avHtml)?`<div class="ev-img-box">${bgSrc?`<img class="ev-img" src="${bgSrc}" onerror="this.remove()">`:''}${avHtml}</div>`:'';
+    const tw=c.twist?`<div style="background:rgba(168,85,247,.18);color:#e9d5ff;padding:.4rem .6rem;border-radius:.45rem;font-size:.78rem;font-weight:700;margin-bottom:.45rem">⚠️ ${esc(c.twist)}</div>`:'';
+    const hasQ=c.quote?.text,hasS=Boolean(c.sum);
+    const extra=(hasQ||hasS)?`<details class="ev-details"><summary>${hasQ?`💬 Реплика: ${esc(c.quote.author||'Советник')} (открыть)`:'📌 Итог хода'}</summary>${hasQ?`<div class="ev-q"><div class="ev-qa">💬 ${esc(c.quote.author||'Советник')}:</div>«${esc(c.quote.text)}»</div>`:''}${hasS?`<div class="ev-c">📌 ${esc(c.sum)}</div>`:''}</details>`:'';
+    return `<div class="${cls}">${im}<div class="ev-tag" style="color:${tc}">${esc(c.tag)}</div>${tw}<div class="ev-h">${esc(c.title)}</div><div class="ev-p">${c.body}</div>${extra}</div>`;
+  }).join('');
+  window.scrollTo(0,document.body.scrollHeight);
+}
+
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const goHome=()=>{$('game-screen').classList.add('hidden');$('start-screen').classList.remove('hidden');};
+const closeModal=id=>$(id).classList.add('hidden');
+
+function openLore(){
+  if(!st)return;
+  $('lore-body').innerHTML=`<div style="margin-bottom:.85rem"><div style="font-size:1.05rem;font-weight:900;color:var(--accent);margin-bottom:.35rem">${esc(st.mayor.name)}</div><div class="ev-p">${st.mayor.background}</div></div><label class="lbl">Окружение мэра</label>`+st.npcs.map(n=>`<div style="background:var(--bg);border:1px solid var(--border);border-radius:.6rem;padding:.6rem;margin-bottom:.45rem"><div style="font-weight:800;font-size:.88rem">${esc(n.name)} <span style="color:var(--blue)">(${n.loyalty}%)</span></div><div style="font-size:.75rem;color:var(--muted)">${esc(n.role)}</div><div style="font-size:.82rem;margin-top:.2rem">${esc(n.trait)}</div></div>`).join('');
+  $('lore-modal').classList.remove('hidden');
+}
+
+function openModal(id){
+  if(id==='save-modal'){
+    if(st){$('cur-save-box').classList.remove('hidden');$('save-name').value=`${st.city} — Ход ${st.turn}`;}
+    else $('cur-save-box').classList.add('hidden');
+    renderSlots();
+  }
+  $(id).classList.remove('hidden');
+}
+
+const getSaves=()=>{try{return JSON.parse(localStorage.getItem(SK)||'[]');}catch(e){return [];}};
+const setSaves=a=>{try{localStorage.setItem(SK,JSON.stringify(a));}catch(e){}};
+function autoSave(){if(!st)return;const a=getSaves().filter(x=>x.id!=='auto');a.unshift({id:'auto',name:`⚡ Авто: ${st.city} (Ход ${st.turn})`,dt:new Date().toLocaleString('ru-RU'),data:st});setSaves(a);}
+function saveManual(){if(!st)return;const a=getSaves();a.push({id:'s_'+Date.now(),name:$('save-name').value.trim()||`${st.city} (Ход ${st.turn})`,dt:new Date().toLocaleString('ru-RU'),data:JSON.parse(JSON.stringify(st))});setSaves(a);renderSlots();}
+function renderSlots(){const a=getSaves();$('slots-box').innerHTML=a.length?a.map(s=>`<div class="slot"><div><b style="font-size:.85rem;display:block">${esc(s.name)}</b><span style="font-size:.72rem;color:var(--muted)">${s.dt}</span></div><div style="display:flex;gap:.3rem"><button type="button" class="btn btn-blue btn-sm" onclick="loadSlot('${s.id}')">▶</button><button type="button" class="btn btn-sm" onclick="expSlot('${s.id}')">⬇️</button><button type="button" class="btn btn-red btn-sm" onclick="delSlot('${s.id}')">🗑</button></div></div>`).join(''):'<div style="color:var(--muted);font-size:.82rem">Нет сохранений</div>';}
+function loadSlot(id){const s=getSaves().find(x=>x.id===id);if(!s)return;st=s.data;npcIdx=0;closeModal('save-modal');$('start-screen').classList.add('hidden');$('game-screen').classList.remove('hidden');renderAll({});}
+function delSlot(id){setSaves(getSaves().filter(x=>x.id!==id));renderSlots();}
+const dlJson=(o,fn)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}));a.download=fn;a.click();};
+const exportCur=()=>st&&dlJson(st,`${st.city}_ход_${st.turn}.json`);
+const expSlot=id=>{const s=getSaves().find(x=>x.id===id);if(s)dlJson(s.data,`${s.name.replace(/[^a-zA-Zа-яА-Я0-9_-]/g,'_')}.json`);};
+function importFile(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const p=JSON.parse(ev.target.result);if(!p.city||!p.stats)throw new Error('Неверный файл');st=p;npcIdx=0;autoSave();closeModal('save-modal');$('start-screen').classList.add('hidden');$('game-screen').classList.remove('hidden');renderAll({});}catch(err){alert('Ошибка: '+err.message);}};r.readAsText(f);}
+</script>
+</body>
+</html>
